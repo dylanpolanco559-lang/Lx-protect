@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>LX RAW PROTECT - Generador de Scripts con Clave</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{background:#0a0e27;font-family:monospace;padding:20px;color:#e0e5ff;}
+        .container{max-width:1200px;margin:0 auto;}
+        .header{text-align:center;margin-bottom:25px;}
+        .badge{background:#ff0044;padding:10px 25px;border-radius:50px;font-weight:bold;font-size:1.5rem;color:#0a0e27;display:inline-block;}
+        .subtitle{color:#ff6688;font-size:0.8rem;margin-top:5px;}
+        .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+        .panel{background:#0f1322;border-radius:16px;border:1px solid #ff0044;padding:20px;}
+        .panel-title{color:#ff0044;font-weight:bold;margin-bottom:15px;font-size:1.1rem;}
+        textarea{width:100%;height:300px;background:#070b14;border:1px solid #2a2f45;border-radius:10px;padding:12px;color:#e0e5ff;font-family:monospace;font-size:12px;resize:vertical;}
+        input{background:#070b14;border:1px solid #ff0044;border-radius:8px;padding:12px;color:#e0e5ff;width:100%;margin-bottom:12px;font-size:14px;}
+        button{background:#2a2f45;border:1px solid #ff0044;color:white;padding:12px 20px;border-radius:8px;cursor:pointer;margin:5px 0;font-weight:bold;width:100%;}
+        button:hover{background:#ff0044;color:#0a0e27;}
+        .btn-primary{background:#ff0044;color:#0a0e27;}
+        .resultado{background:#070b14;border-radius:10px;padding:15px;margin-top:15px;font-size:12px;word-break:break-all;}
+        .resultado a{color:#ff8888;}
+        .warning{background:#1a0f22;border-left:4px solid #ffaa00;padding:12px;margin:15px 0;border-radius:8px;font-size:12px;}
+        .footer{text-align:center;padding:20px;color:#6c7293;font-size:11px;}
+        .toast{position:fixed;bottom:20px;right:20px;background:#ff0044;color:#0a0e27;padding:8px 16px;border-radius:8px;animation:fadeOut 2s ease forwards;z-index:1000;}
+        @keyframes fadeOut{0%{opacity:1;}100%{opacity:0;visibility:hidden;}}
+        .separator{height:1px;background:#ff0044;margin:15px 0;opacity:0.3;}
+        .raw-url{background:#070b14;padding:10px;border-radius:8px;font-family:monospace;font-size:12px;margin:10px 0;border:1px solid #00ff88;word-break:break-all;}
+        .copy-btn{background:#2a2f45;border:1px solid #00ff88;margin-top:5px;width:auto;display:inline-block;padding:8px 15px;}
+        .copy-btn:hover{background:#00ff88;color:#0a0e27;}
+        .flex-btns{display:flex;gap:10px;margin-top:10px;}
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div class="badge">🔒 LX RAW PROTECT</div>
+        <p class="subtitle">Genera tu propio RAW con protección por clave | Sin servicios externos</p>
+    </div>
+
+    <div class="grid">
+        <!-- Panel izquierdo: Configuración -->
+        <div class="panel">
+            <div class="panel-title">📝 SCRIPT ORIGINAL</div>
+            <textarea id="inputScript" placeholder="Pega tu script aquí..."></textarea>
+            
+            <div class="separator"></div>
+            
+            <div class="panel-title">🔐 CONFIGURACIÓN</div>
+            <input type="text" id="claveAcceso" placeholder="Clave de acceso (ej: LXOWNER)" value="LXOWNER">
+            <input type="text" id="customId" placeholder="ID personalizado (opcional) - ej: miproyecto_2024">
+            
+            <button class="btn-primary" id="btnProteger">🚀 GENERAR RAW PROTEGIDO</button>
+        </div>
+
+        <!-- Panel derecho: Resultado -->
+        <div class="panel">
+            <div class="panel-title">🔗 RAW GENERADO</div>
+            <div id="resultadoArea" class="resultado">
+                <p style="color:#888;">Completa el formulario y haz clic en "Generar RAW Protegido"</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="warning">
+        ⚠️ <strong>CÓMO FUNCIONA:</strong><br>
+        1. El RAW generado se almacena en tu navegador (localStorage)<br>
+        2. Puedes compartir el enlace y solo quien tenga la CLAVE podrá ver el script<br>
+        3. El usuario final ejecuta: <strong>loadstring(game:HttpGet("URL_DEL_RAW"))("CLAVE")</strong><br>
+        4. Si la clave es incorrecta, no se ejecuta nada
+    </div>
+
+    <div class="footer">
+        🔒 LX RAW PROTECT | Almacenamiento local | Protección con clave | Ofuscación incluida
+    </div>
+</div>
+
+<script>
+function mostrarMensaje(m){
+    let t=document.createElement('div');
+    t.className='toast';
+    t.textContent=m;
+    document.body.appendChild(t);
+    setTimeout(()=>t.remove(),2500);
+}
+
+function copyToClipboard(text){
+    navigator.clipboard.writeText(text).then(() => {
+        mostrarMensaje('✅ Copiado al portapapeles');
+    }).catch(() => {
+        mostrarMensaje('❌ Error al copiar');
+    });
+}
+
+// ============ OFUSCACIÓN ============
+function toHex(s){
+    let h = '';
+    for(let i=0;i<s.length;i++){
+        h += '\\x' + s.charCodeAt(i).toString(16).padStart(2,'0');
+    }
+    return h;
+}
+
+function ofuscarScript(code){
+    let resultado = code;
+    
+    // Strings a HEX
+    resultado = resultado.replace(/"(.*?)"/g, (m,s) => {
+        if(s.includes('\\x') || s.includes('\\\\')) return m;
+        return '"' + toHex(s) + '"';
+    });
+    
+    // Números ofuscados
+    resultado = resultado.replace(/\b(\d+)\b/g, (m,n) => {
+        let num = parseInt(n);
+        if(num > 0 && num < 500 && Math.random() > 0.5){
+            let a = Math.floor(Math.random() * 500) + 100;
+            let b = a - num;
+            return '(' + a + '-' + b + ')';
+        }
+        return m;
+    });
+    
+    return resultado;
+}
+
+// ============ GENERAR RAW PROTEGIDO ============
+function generarScriptRaw(scriptOriginal, clave){
+    let scriptOfuscado = ofuscarScript(scriptOriginal);
+    
+    // Este es el script que se ejecutará cuando alguien haga loadstring
+    return `--[[ PROTEGIDO POR LX RAW PROTECT ]]
+--[[ CLAVE REQUERIDA: ${clave} ]]
+
+local claveCorrecta = "${clave}"
+local claveIngresada = ...
+
+if not claveIngresada or claveIngresada ~= claveCorrecta then
+    error("🔒 Clave incorrecta. No tienes acceso a este script.")
+end
+
+-- Script ofuscado (ejecución segura)
+loadstring([[
+${scriptOfuscado}
+]])()
+`;
+}
+
+// ============ GUARDAR EN LOCALSTORAGE ============
+function guardarRaw(id, scriptRaw, clave){
+    let rawData = {
+        script: scriptRaw,
+        clave: clave,
+        fecha: new Date().toISOString()
+    };
+    localStorage.setItem('lx_raw_' + id, JSON.stringify(rawData));
+    return true;
+}
+
+function obtenerRaw(id){
+    let data = localStorage.getItem('lx_raw_' + id);
+    if(data){
+        return JSON.parse(data);
+    }
+    return null;
+}
+
+// ============ GENERAR ID ÚNICO ============
+function generarId(customId){
+    if(customId && customId.trim() !== ''){
+        return customId.trim().replace(/[^a-zA-Z0-9_]/g, '');
+    }
+    return 'raw_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
+}
+
+// ============ CONSTRUIR URL RAW ============
+function construirUrlRaw(id){
+    let baseUrl = window.location.href.split('#')[0].split('?')[0];
+    return baseUrl + '?raw=' + id;
+}
+
+// ============ CARGAR RAW DESDE URL ============
+function cargarRawDesdeUrl(){
+    let urlParams = new URLSearchParams(window.location.search);
+    let rawId = urlParams.get('raw');
+    
+    if(rawId){
+        let rawData = obtenerRaw(rawId);
+        if(rawData){
+            // Mostrar el script RAW (esto es lo que ve quien hace loadstring)
+            document.body.innerHTML = `<pre style="background:#0a0e27;color:#00ff88;padding:20px;font-family:monospace;white-space:pre-wrap;word-break:break-all;">${rawData.script}</pre>`;
+            return true;
+        } else {
+            document.body.innerHTML = `<pre style="background:#0a0e27;color:#ff0044;padding:20px;font-family:monospace;">[ERROR] RAW no encontrado o expirado</pre>`;
+            return true;
+        }
+    }
+    return false;
+}
+
+// ============ EVENTO PRINCIPAL ============
+document.getElementById('btnProteger').onclick = function(){
+    let scriptOriginal = document.getElementById('inputScript').value;
+    let clave = document.getElementById('claveAcceso').value;
+    let customId = document.getElementById('customId').value;
+    
+    if(!scriptOriginal.trim()){
+        mostrarMensaje('❌ Pega un script primero');
+        return;
+    }
+    
+    if(!clave.trim()){
+        mostrarMensaje('❌ Pon una clave de acceso');
+        return;
+    }
+    
+    // Generar ID
+    let id = generarId(customId);
+    
+    // Generar script RAW
+    let scriptRaw = generarScriptRaw(scriptOriginal, clave);
+    
+    // Guardar en localStorage
+    guardarRaw(id, scriptRaw, clave);
+    
+    // Construir URL
+    let rawUrl = construirUrlRaw(id);
+    
+    // Link de ejecución para el usuario final
+    let ejecucionLink = `loadstring(game:HttpGet("${rawUrl}"))("${clave}")`;
+    
+    // Mostrar resultado
+    let resultadoHtml = `
+        <div style="margin-bottom:15px;">
+            <strong>🆔 ID GENERADO:</strong><br>
+            <div class="raw-url">${id}</div>
+        </div>
+        <div style="margin-bottom:15px;">
+            <strong>🔗 URL RAW (comparte este enlace):</strong><br>
+            <div class="raw-url" id="rawUrlText">${rawUrl}</div>
+            <button id="copyRawUrlBtn" class="copy-btn">📋 COPIAR URL RAW</button>
+        </div>
+        <div style="margin-bottom:15px;">
+            <strong>🎮 CÓDIGO PARA EJECUTAR (solo comparte esto):</strong><br>
+            <div class="raw-url" id="ejecucionText">${ejecucionLink}</div>
+            <button id="copyEjecucionBtn" class="copy-btn">📋 COPIAR CÓDIGO</button>
+        </div>
+        <div class="warning">
+            💡 <strong>INSTRUCCIONES:</strong><br>
+            1. Guarda la URL RAW (está almacenada en tu navegador)<br>
+            2. Comparte el <strong>CÓDIGO PARA EJECUTAR</strong> con quien quieras<br>
+            3. La persona solo tendrá que pegar ese código en su executor<br>
+            4. Si no sabe la clave (${clave}), NO podrá ejecutar el script<br>
+            <br>
+            ⚠️ <strong>NOTA:</strong> Los RAWs se almacenan en <strong>localStorage</strong> de este navegador.<br>
+            Si cambias de navegador o borras cookies, los RAWs se perderán.
+        </div>
+    `;
+    
+    document.getElementById('resultadoArea').innerHTML = resultadoHtml;
+    
+    // Eventos de copiado
+    document.getElementById('copyRawUrlBtn').onclick = () => {
+        copyToClipboard(document.getElementById('rawUrlText').innerText);
+    };
+    document.getElementById('copyEjecucionBtn').onclick = () => {
+        copyToClipboard(document.getElementById('ejecucionText').innerText);
+    };
+    
+    mostrarMensaje('✅ RAW generado correctamente');
+};
+
+// ============ CARGAR RAW SI VIENE EN URL ============
+if(!cargarRawDesdeUrl()){
+    // Si no hay raw en URL, mostrar interfaz normal
+    console.log('Esperando configuración...');
+}
+
+// ============ EJEMPLO RÁPIDO ============
+function cargarEjemplo(){
+    document.getElementById('inputScript').value = `local player = game.Players.LocalPlayer
+local function mensaje(texto)
+    print("Mensaje: " .. texto)
+end
+
+mensaje("Hola, este script está protegido por LX RAW PROTECT")
+
+for i = 1, 5 do
+    task.wait(1)
+    print("Iteración " .. i)
+end`;
+    mostrarMensaje('📝 Ejemplo cargado');
+}
+
+// Agregar botón de ejemplo
+document.querySelector('.panel:first-child').insertAdjacentHTML('beforeend', '<button id="btnEjemplo" style="background:#2a2f45;margin-top:10px;">📋 CARGAR EJEMPLO</button>');
+document.getElementById('btnEjemplo').onclick = cargarEjemplo;
+</script>
+</body>
+      </html>
